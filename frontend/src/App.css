@@ -13,57 +13,166 @@ body {
   background-color: #f8fafc;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  font-size: 16px;
+  /* Better base font size for mobile */
 }
 
 .App {
   min-height: 100vh;
 }
 
-/* Custom scrollbar */
+/* Mobile-First Responsive Base */
+@media (max-width: 768px) {
+  body {
+    font-size: 18px;
+    /* Larger font for better mobile accessibility */
+  }
+}
+
+/* Mobile Navigation Overlay */
+.mobile-nav-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 9999;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+}
+
+.mobile-nav-overlay.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.mobile-nav-content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 280px;
+  height: 100vh;
+  background: linear-gradient(135deg, #ffffff, #f8fafc);
+  box-shadow: 2px 0 20px rgba(0, 0, 0, 0.1);
+  padding: 2rem;
+  transform: translateX(-100%);
+  transition: transform 0.3s ease;
+}
+
+.mobile-nav-overlay.active .mobile-nav-content {
+  transform: translateX(0);
+}
+
+.mobile-nav-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.mobile-nav-items {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.mobile-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: linear-gradient(135deg, #f0fdfa, #ecfdf5);
+  border: 2px solid #d1fae5;
+  border-radius: 12px;
+  transition: all 0.3s ease;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+}
+
+.mobile-nav-item:hover {
+  background: linear-gradient(135deg, #ccfbf1, #d1fae5);
+  border-color: #14b8a6;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(20, 184, 166, 0.2);
+}
+
+/* Enhanced Medical Color Palette */
+:root {
+  --medical-blue: #1e40af;
+  --medical-teal: #14b8a6;
+  --medical-green: #059669;
+  --medical-accent: #10b981;
+  --medical-light: #f0fdfa;
+  --medical-dark: #0f766e;
+  --accessible-text: #1f2937;
+  --accessible-secondary: #4b5563;
+}
+
+/* Custom scrollbar - Mobile friendly */
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: linear-gradient(135deg, #f1f5f9, #e2e8f0);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
+  background: linear-gradient(135deg, #14b8a6, #059669);
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: linear-gradient(135deg, #0f766e, #047857);
 }
 
-/* Animation classes */
+/* Smooth Transitions - Performance Optimized */
+.smooth-transition {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.smooth-transform {
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Animation classes - Mobile Optimized */
 .animate-fade-in {
-  animation: fadeIn 0.5s ease-in-out;
+  animation: fadeIn 0.6s ease-in-out;
 }
 
 .animate-slide-up {
-  animation: slideUp 0.6s ease-out;
+  animation: slideUp 0.7s ease-out;
 }
 
 .animate-bounce-gentle {
-  animation: bounceGentle 2s infinite;
+  animation: bounceGentle 3s infinite;
 }
 
 .animate-gradient {
   background-size: 200% 200%;
-  animation: gradientShift 3s ease infinite;
+  animation: gradientShift 4s ease infinite;
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from { 
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes slideUp {
   from { 
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(30px);
   }
   to {
     opacity: 1;
@@ -76,10 +185,10 @@ body {
     transform: translateY(0);
   }
   40% {
-    transform: translateY(-10px);
+    transform: translateY(-8px);
   }
   60% {
-    transform: translateY(-5px);
+    transform: translateY(-4px);
   }
 }
 
@@ -89,50 +198,69 @@ body {
   100% { background-position: 0% 50%; }
 }
 
-/* Glass morphism effect */
+/* Glass morphism effect - Enhanced for mobile */
 .glass-effect {
   background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
 }
 
-/* Custom button hover effects */
+/* Button hover effects - Touch-friendly */
 .btn-hover-lift {
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .btn-hover-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px rgba(20, 184, 166, 0.3);
 }
 
-/* Card hover effects */
+/* Mobile-friendly button sizes */
+@media (max-width: 768px) {
+  .btn-hover-lift {
+    min-height: 48px;
+    /* Better touch target */
+    padding: 12px 24px;
+  }
+}
+
+/* Card hover effects - Mobile optimized */
 .card-hover {
-  transition: all 0.3s ease;
+  transition: all 0.4s ease;
+  border-radius: 16px;
+  overflow: hidden;
 }
 
 .card-hover:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+  transform: translateY(-6px);
+  box-shadow: 0 20px 50px rgba(20, 184, 166, 0.15);
 }
 
-/* Text gradients */
+@media (max-width: 768px) {
+  .card-hover:hover {
+    transform: translateY(-3px);
+    /* Reduced transform for mobile */
+  }
+}
+
+/* Text gradients - Medical themed */
 .text-gradient-teal {
-  background: linear-gradient(135deg, #14b8a6, #059669);
+  background: linear-gradient(135deg, #14b8a6, #059669, #10b981);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
 .text-gradient-blue {
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  background: linear-gradient(135deg, #1e40af, #3b82f6, #0ea5e9);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
-/* Loading states */
+/* Loading states - Accessible */
 .loading-pulse {
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
@@ -142,19 +270,19 @@ body {
     opacity: 1;
   }
   50% {
-    opacity: 0.5;
+    opacity: 0.7;
   }
 }
 
-/* Chat message animations */
+/* Chat message animations - Smooth streaming */
 .message-enter {
-  animation: messageSlideIn 0.3s ease-out;
+  animation: messageSlideIn 0.4s ease-out;
 }
 
 @keyframes messageSlideIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(15px);
   }
   to {
     opacity: 1;
@@ -162,7 +290,7 @@ body {
   }
 }
 
-/* Typing indicator */
+/* Enhanced typing indicator */
 .typing-indicator {
   display: flex;
   align-items: center;
@@ -170,199 +298,286 @@ body {
 }
 
 .typing-indicator span {
-  height: 8px;
-  width: 8px;
+  height: 10px;
+  width: 10px;
   float: left;
-  margin: 0 1px;
-  background-color: #94a3b8;
+  margin: 0 2px;
+  background: linear-gradient(135deg, #14b8a6, #059669);
   display: block;
   border-radius: 50%;
   opacity: 0.4;
 }
 
 .typing-indicator span:nth-of-type(1) {
-  animation: typingBounce 1.4s 0.0s infinite both;
+  animation: typingBounce 1.6s 0.0s infinite both;
 }
 
 .typing-indicator span:nth-of-type(2) {
-  animation: typingBounce 1.4s 0.2s infinite both;
+  animation: typingBounce 1.6s 0.2s infinite both;
 }
 
 .typing-indicator span:nth-of-type(3) {
-  animation: typingBounce 1.4s 0.4s infinite both;
+  animation: typingBounce 1.6s 0.4s infinite both;
 }
 
 @keyframes typingBounce {
   0%, 80%, 100% {
-    transform: scale(0);
+    transform: scale(0.8);
+    opacity: 0.4;
   }
   40% {
-    transform: scale(1);
+    transform: scale(1.2);
+    opacity: 1;
   }
 }
 
-/* Progress bar animations */
+/* Progress bar animations - Smooth */
 .progress-bar {
-  transition: width 0.5s ease-in-out;
+  transition: width 0.8s ease-in-out;
+  background: linear-gradient(90deg, #14b8a6, #059669, #10b981);
 }
 
-/* Responsive design */
-@media (max-width: 768px) {
-  .mobile-padding {
-    padding: 1rem;
-  }
-  
-  .mobile-text-sm {
-    font-size: 0.875rem;
-  }
-  
-  .mobile-hide {
-    display: none;
-  }
-}
-
-/* Focus states */
-.focus-ring:focus {
-  outline: 2px solid #14b8a6;
-  outline-offset: 2px;
-}
-
-/* Custom shadows */
-.shadow-soft {
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
-}
-
-.shadow-medium {
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
-}
-
-.shadow-strong {
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
-}
-
-/* Health-themed color palette */
-:root {
-  --health-primary: #14b8a6;
-  --health-secondary: #059669;
-  --health-accent: #10b981;
-  --health-warning: #f59e0b;
-  --health-danger: #ef4444;
-  --health-success: #22c55e;
-  --health-info: #3b82f6;
-  --health-light: #f0fdfa;
-  --health-dark: #0f766e;
-}
-
-/* Background patterns */
-.bg-pattern-dots {
-  background-image: radial-gradient(circle, #e2e8f0 1px, transparent 1px);
-  background-size: 20px 20px;
-}
-
-.bg-pattern-grid {
-  background-image: linear-gradient(rgba(148, 163, 184, 0.1) 1px, transparent 1px),
-                    linear-gradient(90deg, rgba(148, 163, 184, 0.1) 1px, transparent 1px);
-  background-size: 20px 20px;
-}
-
-/* Voice assistant animations */
+/* Voice assistant animations - Medical themed */
 .voice-active {
-  animation: voicePulse 1.5s ease-in-out infinite;
+  animation: voicePulse 2s ease-in-out infinite;
 }
 
 @keyframes voicePulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(20, 184, 166, 0.7);
+    box-shadow: 0 0 0 0 rgba(20, 184, 166, 0.8);
   }
   70% {
-    box-shadow: 0 0 0 10px rgba(20, 184, 166, 0);
+    box-shadow: 0 0 0 15px rgba(20, 184, 166, 0);
   }
   100% {
     box-shadow: 0 0 0 0 rgba(20, 184, 166, 0);
   }
 }
 
-/* Quiz progress */
-.quiz-progress {
-  transition: all 0.3s ease;
+/* Enhanced Mobile Responsive Design */
+@media (max-width: 768px) {
+  .mobile-padding {
+    padding: 1.5rem;
+  }
+  
+  .mobile-text-lg {
+    font-size: 1.125rem;
+    line-height: 1.5;
+  }
+  
+  .mobile-text-xl {
+    font-size: 1.25rem;
+    line-height: 1.4;
+  }
+  
+  .mobile-hide {
+    display: none;
+  }
+  
+  /* Better spacing for mobile */
+  .mobile-space-y-6 > * + * {
+    margin-top: 1.5rem;
+  }
+  
+  /* Mobile-friendly grid */
+  .mobile-grid-1 {
+    grid-template-columns: 1fr;
+  }
+  
+  .mobile-grid-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
-/* Analytics charts */
-.chart-bar {
-  transition: height 0.5s ease-in-out;
+/* Large font sizes for accessibility */
+@media (max-width: 768px) {
+  h1 {
+    font-size: 2rem !important;
+    line-height: 1.2;
+  }
+  
+  h2 {
+    font-size: 1.75rem !important;
+    line-height: 1.3;
+  }
+  
+  h3 {
+    font-size: 1.5rem !important;
+    line-height: 1.3;
+  }
+  
+  p {
+    font-size: 1.125rem !important;
+    line-height: 1.6;
+  }
+  
+  button {
+    font-size: 1.125rem !important;
+    min-height: 48px;
+    padding: 12px 20px !important;
+  }
+  
+  input, textarea, select {
+    font-size: 1.125rem !important;
+    min-height: 48px;
+    padding: 12px 16px !important;
+  }
 }
 
-/* Image upload area */
-.upload-area {
-  border: 2px dashed #cbd5e1;
-  transition: all 0.3s ease;
+/* Focus states - Enhanced accessibility */
+.focus-ring:focus {
+  outline: 3px solid #14b8a6;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.3);
 }
 
-.upload-area:hover {
-  border-color: #14b8a6;
-  background-color: #f0fdfa;
+/* High contrast support */
+@media (prefers-contrast: high) {
+  .bg-gradient-to-br {
+    background: white !important;
+  }
+  
+  .text-gray-600 {
+    color: #000 !important;
+  }
+  
+  .border-gray-200 {
+    border-color: #000 !important;
+  }
+  
+  button {
+    border: 2px solid #000 !important;
+  }
 }
 
-.upload-area.dragover {
-  border-color: #14b8a6;
-  background-color: #f0fdfa;
-  transform: scale(1.02);
-}
-
-/* Language selector */
-.language-selector {
-  background: linear-gradient(135deg, #f8fafc, #e2e8f0);
-  border: 1px solid #cbd5e1;
-  transition: all 0.2s ease;
-}
-
-.language-selector:hover {
-  background: linear-gradient(135deg, #f1f5f9, #e2e8f0);
-  border-color: #14b8a6;
-}
-
-/* Health categories */
-.category-badge {
-  background: linear-gradient(135deg, #f0fdfa, #ccfbf1);
-  border: 1px solid #99f6e4;
-  color: #0f766e;
-}
-
-/* Message status indicators */
-.message-status {
-  opacity: 0.6;
-  transition: opacity 0.2s ease;
-}
-
-.message-status:hover {
-  opacity: 1;
-}
-
-/* Accessibility improvements */
+/* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* High contrast mode */
-@media (prefers-contrast: high) {
-  .bg-gradient-to-br {
-    background: white;
-  }
   
-  .text-gray-600 {
-    color: #000;
-  }
-  
-  .border-gray-200 {
-    border-color: #000;
+  .animate-bounce-gentle {
+    animation: none;
   }
 }
 
-/* Print styles */
+/* Custom shadows - Medical themed */
+.shadow-medical-soft {
+  box-shadow: 0 4px 12px rgba(20, 184, 166, 0.1), 0 2px 6px rgba(5, 150, 105, 0.05);
+}
+
+.shadow-medical-medium {
+  box-shadow: 0 10px 25px rgba(20, 184, 166, 0.15), 0 4px 10px rgba(5, 150, 105, 0.1);
+}
+
+.shadow-medical-strong {
+  box-shadow: 0 25px 60px rgba(20, 184, 166, 0.2), 0 10px 30px rgba(5, 150, 105, 0.15);
+}
+
+/* Background patterns - Subtle medical theme */
+.bg-pattern-medical {
+  background-image: radial-gradient(circle, rgba(20, 184, 166, 0.03) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.bg-gradient-medical {
+  background: linear-gradient(135deg, 
+    #f0fdfa 0%, 
+    #ccfbf1 25%, 
+    #99f6e4 50%, 
+    #5eead4 75%, 
+    #2dd4bf 100%);
+}
+
+/* Image upload area - Enhanced */
+.upload-area {
+  border: 3px dashed #cbd5e1;
+  transition: all 0.4s ease;
+  border-radius: 16px;
+  padding: 2rem;
+  background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+}
+
+.upload-area:hover {
+  border-color: #14b8a6;
+  background: linear-gradient(135deg, #f0fdfa, #ecfdf5);
+  transform: scale(1.02);
+}
+
+.upload-area.dragover {
+  border-color: #059669;
+  background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+  transform: scale(1.05);
+  box-shadow: 0 12px 30px rgba(20, 184, 166, 0.2);
+}
+
+/* Language selector - Enhanced */
+.language-selector {
+  background: linear-gradient(135deg, #f0fdfa, #e6fffa);
+  border: 2px solid #b2f5ea;
+  transition: all 0.3s ease;
+  border-radius: 12px;
+}
+
+.language-selector:hover {
+  background: linear-gradient(135deg, #ccfbf1, #b2f5ea);
+  border-color: #14b8a6;
+  box-shadow: 0 4px 12px rgba(20, 184, 166, 0.2);
+}
+
+/* Health categories - Medical themed */
+.category-badge {
+  background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+  border: 1px solid #86efac;
+  color: #059669;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 20px;
+}
+
+/* Quiz progress indicators */
+.quiz-progress {
+  transition: all 0.5s ease;
+  background: linear-gradient(90deg, #14b8a6, #059669);
+  border-radius: 10px;
+}
+
+/* Analytics charts - Medical themed */
+.chart-bar {
+  transition: height 0.6s ease-in-out;
+  background: linear-gradient(180deg, #14b8a6, #059669);
+  border-radius: 4px 4px 0 0;
+}
+
+/* Message status indicators - Accessible */
+.message-status {
+  opacity: 0.7;
+  transition: opacity 0.3s ease;
+}
+
+.message-status:hover {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+/* Streaming text cursor */
+.streaming-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background-color: #14b8a6;
+  animation: blink 1s infinite;
+  margin-left: 2px;
+}
+
+@keyframes blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+/* Print styles - Medical report friendly */
 @media print {
   .no-print {
     display: none !important;
@@ -371,5 +586,72 @@ body {
   body {
     background: white !important;
     color: black !important;
+    font-size: 12pt;
   }
+  
+  .card-hover {
+    box-shadow: none !important;
+    border: 1px solid #ccc;
+  }
+}
+
+/* Dark mode support (optional) */
+@media (prefers-color-scheme: dark) {
+  .auto-dark {
+    background-color: #1f2937;
+    color: #f9fafb;
+  }
+  
+  .auto-dark .bg-white {
+    background-color: #374151 !important;
+  }
+  
+  .auto-dark .text-gray-800 {
+    color: #f9fafb !important;
+  }
+}
+
+/* Improved touch targets for mobile */
+@media (max-width: 768px) {
+  a, button, input, select, textarea {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  .touch-target {
+    padding: 12px;
+    margin: 8px;
+  }
+}
+
+/* Better spacing system */
+.space-medical-sm { margin: 0.5rem; }
+.space-medical-md { margin: 1rem; }
+.space-medical-lg { margin: 1.5rem; }
+.space-medical-xl { margin: 2rem; }
+
+/* Component-specific styles */
+.health-card {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(248, 250, 252, 0.8));
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(20, 184, 166, 0.1);
+  border-radius: 20px;
+  transition: all 0.3s ease;
+}
+
+.health-card:hover {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(240, 253, 250, 0.9));
+  border-color: rgba(20, 184, 166, 0.3);
+  transform: translateY(-4px);
+  box-shadow: 0 15px 40px rgba(20, 184, 166, 0.15);
+}
+
+/* Medical icon animations */
+.medical-icon {
+  transition: all 0.3s ease;
+}
+
+.medical-icon:hover {
+  transform: scale(1.1);
+  filter: drop-shadow(0 4px 8px rgba(20, 184, 166, 0.3));
 }
