@@ -16,6 +16,7 @@ import csv
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 from io import StringIO
 import base64
+import re
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -79,32 +80,78 @@ class AnalyticsData(BaseModel):
     popular_categories: List[Dict[str, Any]]
     daily_suggestions: List[str]
 
-# Initialize LLM with enhanced system message
+# Clean response formatting function
+def clean_and_format_response(text: str) -> str:
+    """Clean and format AI response to remove unwanted characters and improve readability"""
+    
+    # Remove escape sequences and unwanted characters
+    cleaned = text.replace('\\n', '\n').replace('\\t', '\t').replace('\\"', '"').replace("\\'", "'")
+    
+    # Remove markdown formatting (**, __, etc.)
+    cleaned = re.sub(r'\*\*([^*]+)\*\*', r'\1', cleaned)  # Remove **bold**
+    cleaned = re.sub(r'\*([^*]+)\*', r'\1', cleaned)      # Remove *italic*
+    cleaned = re.sub(r'__([^_]+)__', r'\1', cleaned)      # Remove __underline__
+    cleaned = re.sub(r'_([^_]+)_', r'\1', cleaned)        # Remove _italic_
+    cleaned = re.sub(r'`([^`]+)`', r'\1', cleaned)        # Remove `code`
+    
+    # Convert numbered lists to bullet points
+    cleaned = re.sub(r'^\d+\.\s+', '• ', cleaned, flags=re.MULTILINE)
+    
+    # Ensure bullet points are properly formatted
+    cleaned = re.sub(r'^-\s+', '• ', cleaned, flags=re.MULTILINE)
+    cleaned = re.sub(r'^\*\s+', '• ', cleaned, flags=re.MULTILINE)
+    
+    # Clean up excessive whitespace
+    cleaned = re.sub(r'\n\s*\n\s*\n', '\n\n', cleaned)  # Max 2 consecutive newlines
+    cleaned = re.sub(r' +', ' ', cleaned)  # Multiple spaces to single space
+    
+    # Ensure proper paragraph spacing
+    paragraphs = cleaned.split('\n\n')
+    formatted_paragraphs = []
+    
+    for paragraph in paragraphs:
+        paragraph = paragraph.strip()
+        if paragraph:
+            formatted_paragraphs.append(paragraph)
+    
+    return '\n\n'.join(formatted_paragraphs)
+
+# Initialize LLM with enhanced system message for clean responses
 def get_llm_chat(session_id: str, language: str = "English") -> LlmChat:
     system_message = f"""You are a Health AI Assistant specialized in healthcare guidance and wellness advice. 
 
-Key Guidelines:
+CRITICAL FORMATTING RULES:
 1. Respond in {language} language
-2. Provide empathetic, professional healthcare advice
-3. Use clean formatting with bullet points when appropriate
-4. Never use escape sequences, unwanted characters, or malformed symbols
-5. For serious symptoms, always recommend consulting healthcare professionals
-6. Be supportive and understanding
-7. Use knowledge from medical literature and health best practices
-8. Format responses clearly and professionally
-9. Keep responses informative but accessible
-10. Always maintain a caring, empathetic tone
+2. NEVER use markdown formatting like **bold**, *italic*, __underline__, or `code`
+3. Use bullet points (•) instead of numbered lists or dashes
+4. Write in clean, professional prose like medical literature
+5. NO escape sequences, unwanted characters, or malformed symbols
+6. Format responses like the example below
 
-Response Style Example:
+RESPONSE STYLE - Follow this exact format:
 Fever, or pyrexia, is an elevation of body temperature above the normal range of approximately 37°C (98.6°F), serving as the body's defense against infections by killing microbes and activating the immune system. It can be caused by illnesses, inflammation, or certain medications. While generally a sign of your body fighting off something, persistent or high fevers, especially with other serious symptoms like a severe headache or stiff neck, warrant immediate medical attention.
 
+Key symptoms include:
+• Elevated body temperature above 38°C (100.4°F)
+• Chills and sweating
+• Headache and muscle aches
+• Fatigue and weakness
+• Loss of appetite
+
+Treatment approaches include:
+• Rest and adequate fluid intake
+• Over-the-counter fever reducers like acetaminophen or ibuprofen
+• Cool compresses or lukewarm baths
+• Light, comfortable clothing
+• Monitoring temperature regularly
+
 Remember to:
-• Provide clear, actionable advice
+• Provide clear, actionable medical advice
 • Use simple, understandable language appropriate for {language}
-• Show care and empathy in your responses
-• Recommend professional medical care when appropriate
-• Format text cleanly without escape characters
-• Be encouraging and supportive"""
+• Show empathy and care in responses
+• Recommend professional medical consultation when appropriate
+• Write in clean prose without any formatting symbols
+• Use bullet points for lists only when necessary"""
 
     chat = LlmChat(
         api_key=os.environ.get('EMERGENT_LLM_KEY'),
@@ -130,7 +177,7 @@ async def chat_with_assistant(request: ChatRequest):
         for item in health_knowledge[:100]:  # Check more items for better context
             if any(word in item['question'].lower() or word in item['answer'].lower() 
                    for word in query_words):
-                if item['language'] == 'English' or item['language'] == request.language:
+                if item.get('language', 'English') == 'English' or item.get('language', 'English') == request.language:
                     relevant_context.append(f"Q: {item['question']}\nA: {item['answer']}")
         
         context_str = "\n\n".join(relevant_context[:3])  # Limit to 3 most relevant
@@ -142,11 +189,15 @@ async def chat_with_assistant(request: ChatRequest):
 Relevant Health Knowledge Context:
 {context_str}
 
-Please provide a comprehensive, empathetic response in {request.language} language. Use the context to inform your answer but also add your medical knowledge. Format the response cleanly without any escape sequences or unwanted characters."""
+Please provide a comprehensive, empathetic response in {request.language} language. Use the context to inform your answer but also add your medical knowledge. 
+
+CRITICAL: Format the response in clean prose without any markdown symbols, bold text, or special formatting. Use bullet points only when listing items. Follow the medical literature style like the example in your instructions."""
         else:
             enhanced_message = f"""User Question: {request.message}
 
-Please provide a comprehensive, empathetic response in {request.language} language about this health topic. Format the response cleanly without any escape sequences or unwanted characters."""
+Please provide a comprehensive, empathetic response in {request.language} language about this health topic. 
+
+CRITICAL: Format the response in clean prose without any markdown symbols, bold text, or special formatting. Use bullet points only when listing items. Follow the medical literature style like the example in your instructions."""
 
         # Initialize LLM chat
         chat = get_llm_chat(request.session_id, request.language)
@@ -155,8 +206,8 @@ Please provide a comprehensive, empathetic response in {request.language} langua
         user_message = UserMessage(text=enhanced_message)
         response = await chat.send_message(user_message)
         
-        # Clean response - remove any unwanted characters
-        cleaned_response = response.replace('\\n', '\n').replace('\\t', '\t').replace('\\"', '"').replace("\\'", "'")
+        # Clean and format response
+        cleaned_response = clean_and_format_response(response)
         
         # Save to database
         chat_record = ChatMessage(
@@ -199,17 +250,17 @@ async def stream_chat(request: ChatRequest):
 Relevant Health Knowledge:
 {context_str}
 
-Please provide a comprehensive, empathetic response in {request.language} language."""
+Please provide a comprehensive, empathetic response in {request.language} language. Format in clean prose without markdown symbols."""
             else:
                 enhanced_message = f"""User Question: {request.message}
 
-Please provide a comprehensive, empathetic response in {request.language} language."""
+Please provide a comprehensive, empathetic response in {request.language} language. Format in clean prose without markdown symbols."""
             
             user_message = UserMessage(text=enhanced_message)
             response = await chat.send_message(user_message)
             
-            # Clean response
-            cleaned_response = response.replace('\\n', '\n').replace('\\t', '\t').replace('\\"', '"').replace("\\'", "'")
+            # Clean and format response
+            cleaned_response = clean_and_format_response(response)
             
             # Simulate streaming by sending chunks
             words = cleaned_response.split()
@@ -250,15 +301,15 @@ Important Guidelines:
 - Always recommend consulting healthcare professionals for proper diagnosis and treatment
 - Provide general health education based on common medical knowledge
 - Be empathetic and supportive
-- Format response cleanly without escape sequences
+- Format response in clean prose without markdown symbols
 
-Please provide general health guidance that might be relevant to medical images or reports."""
+Please provide general health guidance that might be relevant to medical images or reports. Use the clean formatting style without any bold text or special symbols."""
 
         user_message = UserMessage(text=analysis_message)
         response = await chat.send_message(user_message)
         
-        # Clean response
-        cleaned_response = response.replace('\\n', '\n').replace('\\t', '\t').replace('\\"', '"').replace("\\'", "'")
+        # Clean and format response
+        cleaned_response = clean_and_format_response(response)
         
         # Save analysis to database
         analysis_record = ChatMessage(
@@ -411,13 +462,17 @@ async def get_chat_history(session_id: str):
             {"session_id": session_id}
         ).sort("timestamp", 1).to_list(length=100)  # Limit to last 100 messages
         
-        # Convert timestamps to proper format
+        # Convert timestamps to proper format and clean responses
         for msg in history:
             if 'timestamp' in msg and isinstance(msg['timestamp'], str):
                 try:
                     msg['timestamp'] = datetime.fromisoformat(msg['timestamp'].replace('Z', '+00:00'))
                 except:
                     msg['timestamp'] = datetime.now(timezone.utc)
+            
+            # Clean response formatting
+            if 'response' in msg:
+                msg['response'] = clean_and_format_response(msg['response'])
         
         return {"history": history, "count": len(history)}
         
@@ -436,7 +491,7 @@ async def get_health_tips():
             if len(item['answer']) < 200:  # Get concise tips
                 tips.append({
                     "question": item['question'],
-                    "tip": item['answer'],
+                    "tip": clean_and_format_response(item['answer']),
                     "category": item.get('category', 'General Health')
                 })
         

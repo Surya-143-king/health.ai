@@ -33,7 +33,9 @@ import {
   VolumeX,
   Home,
   Menu,
-  X
+  X,
+  Square,
+  Navigation
 } from 'lucide-react';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -41,11 +43,11 @@ const API = `${BACKEND_URL}/api`;
 
 // Language configurations
 const LANGUAGES = {
-  English: { code: 'en', name: 'English', flag: '🇺🇸' },
-  Hindi: { code: 'hi', name: 'हिन्दी', flag: '🇮🇳' },
-  Telugu: { code: 'te', name: 'తెలుగు', flag: '🇮🇳' },
-  Tamil: { code: 'ta', name: 'தமிழ்', flag: '🇮🇳' },
-  Odia: { code: 'or', name: 'ଓଡ଼ିଆ', flag: '🇮🇳' }
+  English: { code: 'en-US', name: 'English', flag: '🇺🇸' },
+  Hindi: { code: 'hi-IN', name: 'हिन्दी', flag: '🇮🇳' },
+  Telugu: { code: 'te-IN', name: 'తెలుగు', flag: '🇮🇳' },
+  Tamil: { code: 'ta-IN', name: 'தமிழ்', flag: '🇮🇳' },
+  Odia: { code: 'or-IN', name: 'ଓଡ଼ିଆ', flag: '🇮🇳' }
 };
 
 // Mobile Navigation Component
@@ -86,6 +88,213 @@ const MobileNav = ({ isOpen, setIsOpen }) => {
             );
           })}
         </nav>
+      </div>
+    </div>
+  );
+};
+
+// Voice Recognition Hook
+const useVoiceRecognition = (language, onResult, onError) => {
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef(null);
+
+  useEffect(() => {
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognitionRef.current = new SpeechRecognition();
+      
+      recognitionRef.current.continuous = false;
+      recognitionRef.current.interimResults = false;
+      recognitionRef.current.lang = LANGUAGES[language]?.code || 'en-US';
+
+      recognitionRef.current.onstart = () => setIsListening(true);
+      recognitionRef.current.onend = () => setIsListening(false);
+      
+      recognitionRef.current.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        onResult(transcript);
+      };
+
+      recognitionRef.current.onerror = (event) => {
+        onError(event.error);
+        setIsListening(false);
+      };
+    }
+
+    return () => {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+    };
+  }, [language, onResult, onError]);
+
+  const startListening = () => {
+    if (recognitionRef.current && !isListening) {
+      recognitionRef.current.lang = LANGUAGES[language]?.code || 'en-US';
+      recognitionRef.current.start();
+    }
+  };
+
+  const stopListening = () => {
+    if (recognitionRef.current && isListening) {
+      recognitionRef.current.stop();
+    }
+  };
+
+  return { isListening, startListening, stopListening };
+};
+
+// Voice Control Component for Chat Responses
+const VoiceControl = ({ text, messageId, language }) => {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const utteranceRef = useRef(null);
+
+  const speak = () => {
+    if ('speechSynthesis' in window) {
+      // Stop any current speech
+      window.speechSynthesis.cancel();
+      
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = LANGUAGES[language]?.code || 'en-US';
+      utterance.rate = 0.8;
+      utterance.pitch = 1;
+      utterance.volume = 1;
+
+      utterance.onstart = () => {
+        setIsPlaying(true);
+        setIsPaused(false);
+      };
+      
+      utterance.onend = () => {
+        setIsPlaying(false);
+        setIsPaused(false);
+      };
+      
+      utterance.onerror = () => {
+        setIsPlaying(false);
+        setIsPaused(false);
+      };
+
+      utteranceRef.current = utterance;
+      window.speechSynthesis.speak(utterance);
+    }
+  };
+
+  const pause = () => {
+    if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+      window.speechSynthesis.pause();
+      setIsPaused(true);
+    }
+  };
+
+  const resume = () => {
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+      setIsPaused(false);
+    }
+  };
+
+  const stop = () => {
+    window.speechSynthesis.cancel();
+    setIsPlaying(false);
+    setIsPaused(false);
+  };
+
+  return (
+    <div className="voice-control-panel bg-gray-50 rounded-lg p-3 mt-2 border border-gray-200">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-2">
+          <Volume2 className="h-4 w-4 text-teal-600" />
+          <span className="text-sm text-gray-600 font-medium">Voice Assistant</span>
+          {isPlaying && (
+            <div className="flex items-center space-x-1">
+              <div className="w-1 h-4 bg-teal-500 animate-pulse rounded"></div>
+              <div className="w-1 h-6 bg-teal-500 animate-pulse rounded" style={{animationDelay: '0.1s'}}></div>
+              <div className="w-1 h-4 bg-teal-500 animate-pulse rounded" style={{animationDelay: '0.2s'}}></div>
+            </div>
+          )}
+        </div>
+        <div className="flex items-center space-x-2">
+          {!isPlaying ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={speak}
+              className="bg-teal-50 border-teal-200 hover:bg-teal-100 text-teal-700"
+            >
+              <Play className="h-4 w-4 mr-1" />
+              Start
+            </Button>
+          ) : (
+            <>
+              {!isPaused ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={pause}
+                  className="bg-yellow-50 border-yellow-200 hover:bg-yellow-100 text-yellow-700"
+                >
+                  <Pause className="h-4 w-4 mr-1" />
+                  Pause
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={resume}
+                  className="bg-teal-50 border-teal-200 hover:bg-teal-100 text-teal-700"
+                >
+                  <Play className="h-4 w-4 mr-1" />
+                  Resume
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={stop}
+                className="bg-red-50 border-red-200 hover:bg-red-100 text-red-700"
+              >
+                <Square className="h-4 w-4 mr-1" />
+                Stop
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Chat Navigation Component
+const ChatNavigation = ({ navigate }) => {
+  return (
+    <div className="chat-navigation bg-white rounded-lg shadow-sm border border-gray-200 p-3 mb-4">
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center space-x-2">
+          <Navigation className="h-4 w-4 text-teal-600" />
+          <span className="text-sm font-medium text-gray-700">Quick Access</span>
+        </div>
+      </div>
+      <div className="flex space-x-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => navigate('/quiz')}
+          className="flex-1 bg-emerald-50 border-emerald-200 hover:bg-emerald-100 text-emerald-700"
+        >
+          <Brain className="h-4 w-4 mr-1" />
+          Health Quiz
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => navigate('/analytics')}
+          className="flex-1 bg-blue-50 border-blue-200 hover:bg-blue-100 text-blue-700"
+        >
+          <BarChart3 className="h-4 w-4 mr-1" />
+          Analytics
+        </Button>
       </div>
     </div>
   );
@@ -287,20 +496,18 @@ const LandingPage = () => {
   );
 };
 
-// Enhanced Chat Component with Streaming and Voice
+// Enhanced Chat Component with Voice Recognition and Better Voice Controls
 const ChatAssistant = () => {
+  const navigate = useNavigate();
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
   const [language, setLanguage] = useState('English');
   const [sessionId] = useState(() => `session_${Date.now()}_${Math.random()}`);
   const [isLoading, setIsLoading] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
-  const [isVoiceActive, setIsVoiceActive] = useState(false);
-  const [currentlyPlaying, setCurrentlyPlaying] = useState(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
-  const speechSynthesisRef = useRef(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -317,18 +524,40 @@ const ChatAssistant = () => {
   const loadChatHistory = async () => {
     try {
       const response = await axios.get(`${API}/chat/history/${sessionId}`);
-      if (response.data.history) {
-        setMessages(response.data.history.map(msg => ({
-          text: msg.message,
-          response: msg.response,
-          timestamp: new Date(msg.timestamp),
-          isUser: false
-        })));
+      if (response.data.history && response.data.history.length > 0) {
+        const formattedHistory = response.data.history.map(msg => ([
+          {
+            text: msg.message,
+            isUser: true,
+            timestamp: new Date(msg.timestamp)
+          },
+          {
+            text: msg.response,
+            isUser: false,
+            timestamp: new Date(msg.timestamp)
+          }
+        ])).flat();
+        setMessages(formattedHistory);
       }
     } catch (error) {
       console.error('Error loading chat history:', error);
     }
   };
+
+  // Voice Recognition Setup
+  const handleVoiceResult = (transcript) => {
+    setInputMessage(transcript);
+  };
+
+  const handleVoiceError = (error) => {
+    console.error('Voice recognition error:', error);
+  };
+
+  const { isListening, startListening, stopListening } = useVoiceRecognition(
+    language, 
+    handleVoiceResult, 
+    handleVoiceError
+  );
 
   // Enhanced streaming message simulation
   const simulateStreamingResponse = (fullResponse, callback) => {
@@ -346,7 +575,7 @@ const ChatAssistant = () => {
         clearInterval(streamInterval);
         setIsStreaming(false);
       }
-    }, 100); // Adjust speed here
+    }, 80); // Slightly faster streaming
     
     return streamInterval;
   };
@@ -421,7 +650,7 @@ const ChatAssistant = () => {
       const base64 = reader.result.split(',')[1];
       
       const imageMessage = {
-        text: "📷 Image uploaded for analysis",
+        text: "📷 Medical image uploaded for analysis",
         isUser: true,
         timestamp: new Date(),
         isImage: true
@@ -461,50 +690,6 @@ const ChatAssistant = () => {
     reader.readAsDataURL(file);
   };
 
-  // Enhanced voice functionality
-  const speakText = (text, messageId) => {
-    if ('speechSynthesis' in window) {
-      // Stop current speech if playing
-      window.speechSynthesis.cancel();
-      
-      if (currentlyPlaying === messageId) {
-        setCurrentlyPlaying(null);
-        setIsVoiceActive(false);
-        return;
-      }
-
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = LANGUAGES[language]?.code || 'en-US';
-      utterance.rate = 0.8;
-      utterance.pitch = 1;
-      utterance.volume = 1;
-
-      utterance.onstart = () => {
-        setCurrentlyPlaying(messageId);
-        setIsVoiceActive(true);
-      };
-      
-      utterance.onend = () => {
-        setCurrentlyPlaying(null);
-        setIsVoiceActive(false);
-      };
-      
-      utterance.onerror = () => {
-        setCurrentlyPlaying(null);
-        setIsVoiceActive(false);
-      };
-
-      speechSynthesisRef.current = utterance;
-      window.speechSynthesis.speak(utterance);
-    }
-  };
-
-  const stopAllSpeech = () => {
-    window.speechSynthesis.cancel();
-    setCurrentlyPlaying(null);
-    setIsVoiceActive(false);
-  };
-
   const handleKeyPress = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -542,16 +727,6 @@ const ChatAssistant = () => {
                 ))}
               </select>
               
-              {/* Voice Control Button */}
-              <Button 
-                variant="outline"
-                onClick={stopAllSpeech}
-                className={`p-2 md:p-3 ${isVoiceActive ? 'bg-red-100 border-red-300' : 'bg-emerald-50 border-emerald-200'}`}
-                title={isVoiceActive ? 'Stop Speaking' : 'Voice Assistant Ready'}
-              >
-                {isVoiceActive ? <VolumeX className="h-4 w-4 md:h-5 md:w-5 text-red-600" /> : <Volume2 className="h-4 w-4 md:h-5 md:w-5 text-emerald-600" />}
-              </Button>
-              
               {/* Book Appointment Button */}
               <Button 
                 onClick={() => window.open('https://www.mfine.co/online-doctor-consultation/', '_blank')}
@@ -577,6 +752,10 @@ const ChatAssistant = () => {
 
       {/* Chat Interface - Mobile-First */}
       <div className="max-w-4xl mx-auto p-2 md:p-4 h-[calc(100vh-80px)] md:h-[calc(100vh-90px)] flex flex-col">
+        
+        {/* Chat Navigation */}
+        <ChatNavigation navigate={navigate} />
+
         {/* Messages Container - Optimized for Mobile */}
         <div className="flex-1 overflow-y-auto mb-3 md:mb-4 bg-white rounded-lg shadow-lg p-3 md:p-4">
           {messages.length === 0 && (
@@ -594,38 +773,34 @@ const ChatAssistant = () => {
           )}
           
           {messages.map((message, index) => (
-            <div key={index} className={`mb-4 ${message.isUser ? 'flex justify-end' : 'flex justify-start'}`}>
-              <div className={`max-w-[85%] md:max-w-xs lg:max-w-md px-3 md:px-4 py-2 md:py-3 rounded-2xl ${
-                message.isUser 
-                  ? 'bg-gradient-to-r from-teal-500 to-emerald-500 text-white' 
-                  : message.isError 
-                    ? 'bg-red-100 text-red-800 border border-red-200'
-                    : 'bg-gray-100 text-gray-800'
+            <div key={index} className={`mb-6 ${message.isUser ? 'flex justify-end' : 'flex justify-start'}`}>
+              <div className={`max-w-[85%] md:max-w-xs lg:max-w-md ${
+                message.isUser ? 'text-right' : 'text-left'
               }`}>
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <p className="text-sm md:text-base leading-relaxed whitespace-pre-wrap">
-                      {message.text}
-                      {message.isStreaming && <span className="animate-pulse">|</span>}
-                    </p>
+                <div className={`px-3 md:px-4 py-2 md:py-3 rounded-2xl ${
+                  message.isUser 
+                    ? 'bg-gradient-to-r from-teal-500 to-emerald-500 text-white' 
+                    : message.isError 
+                      ? 'bg-red-100 text-red-800 border border-red-200'
+                      : 'bg-gray-100 text-gray-800'
+                }`}>
+                  <p className="text-sm md:text-base leading-relaxed whitespace-pre-wrap">
+                    {message.text}
+                    {message.isStreaming && <span className="animate-pulse">|</span>}
+                  </p>
+                  <div className="text-xs opacity-70 mt-1">
+                    {message.timestamp.toLocaleTimeString()}
                   </div>
-                  {!message.isUser && !message.isError && !message.isStreaming && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => speakText(message.text, index)}
-                      className="ml-2 p-1 h-6 w-6 md:h-7 md:w-7 opacity-70 hover:opacity-100"
-                    >
-                      {currentlyPlaying === index ? 
-                        <Pause className="h-3 w-3 md:h-4 md:w-4" /> : 
-                        <Play className="h-3 w-3 md:h-4 md:w-4" />
-                      }
-                    </Button>
-                  )}
                 </div>
-                <div className="text-xs opacity-70 mt-1">
-                  {message.timestamp.toLocaleTimeString()}
-                </div>
+                
+                {/* Voice Control Panel - Below AI responses */}
+                {!message.isUser && !message.isError && !message.isStreaming && message.text && (
+                  <VoiceControl 
+                    text={message.text} 
+                    messageId={index} 
+                    language={language}
+                  />
+                )}
               </div>
             </div>
           ))}
@@ -645,7 +820,7 @@ const ChatAssistant = () => {
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input Area - Mobile-First */}
+        {/* Input Area - Mobile-First with Voice Recognition */}
         <div className="bg-white rounded-lg shadow-lg p-3 md:p-4">
           {/* Mobile Book Appointment Button */}
           <div className="md:hidden mb-3">
@@ -663,7 +838,7 @@ const ChatAssistant = () => {
               size="sm"
               onClick={() => fileInputRef.current?.click()}
               className="border-teal-200 hover:bg-teal-50 p-2 md:p-3"
-              title="Upload Image"
+              title="Upload Medical Image"
             >
               <Upload className="h-4 w-4 md:h-5 md:w-5" />
             </Button>
@@ -685,6 +860,25 @@ const ChatAssistant = () => {
               disabled={isLoading}
             />
             
+            {/* Voice Recognition Button */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={isListening ? stopListening : startListening}
+              className={`border-teal-200 p-2 md:p-3 ${
+                isListening 
+                  ? 'bg-red-50 border-red-200 hover:bg-red-100' 
+                  : 'hover:bg-teal-50'
+              }`}
+              title={isListening ? 'Stop Voice Recognition' : 'Start Voice Recognition'}
+            >
+              {isListening ? (
+                <MicOff className="h-4 w-4 md:h-5 md:w-5 text-red-600" />
+              ) : (
+                <Mic className="h-4 w-4 md:h-5 md:w-5 text-teal-600" />
+              )}
+            </Button>
+            
             <Button 
               onClick={sendMessage} 
               disabled={isLoading || !inputMessage.trim()}
@@ -693,6 +887,19 @@ const ChatAssistant = () => {
               <Send className="h-4 w-4 md:h-5 md:w-5" />
             </Button>
           </div>
+          
+          {/* Voice Recognition Status */}
+          {isListening && (
+            <div className="flex items-center justify-center mt-2 p-2 bg-red-50 rounded-lg border border-red-200">
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
+                <span className="text-sm text-red-700 font-medium">
+                  Listening in {language}... Speak now
+                </span>
+                <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
